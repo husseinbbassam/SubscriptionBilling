@@ -1,4 +1,5 @@
 using FluentValidation;
+using SubscriptionBilling.Application.Exceptions;
 using SubscriptionBilling.Domain.SeedWork;
 
 namespace SubscriptionBilling.Api.Middleware;
@@ -28,6 +29,14 @@ public sealed class ExceptionHandlingMiddleware
         {
             _logger.LogInformation("Validation failed: {Message}", vex.Message);
             await WriteProblem(context, StatusCodes.Status400BadRequest, "Validation failed", vex.Message);
+        }
+        catch (NotFoundException nex)
+        {
+            await WriteProblem(context, StatusCodes.Status404NotFound, "Resource not found", nex.Message);
+        }
+        catch (IdempotencyKeyReusedException iex)
+        {
+            await WriteProblem(context, StatusCodes.Status422UnprocessableEntity, "Idempotency key reused", iex.Message);
         }
         catch (DomainException dex)
         {

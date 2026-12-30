@@ -116,6 +116,7 @@ public sealed class BillingDbContext : DbContext
             e.HasKey(x => x.Key);
             e.Property(x => x.Key).HasMaxLength(100);
             e.Property(x => x.CommandType).IsRequired().HasMaxLength(300);
+            e.Property(x => x.RequestHash).IsRequired().HasMaxLength(64);
             e.Property(x => x.ResponseJson).IsRequired();
         });
     }

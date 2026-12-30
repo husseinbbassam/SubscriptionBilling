@@ -15,15 +15,16 @@ public sealed class IdempotencyStore : IIdempotencyStore
         var entry = await _db.IdempotencyEntries.AsNoTracking().FirstOrDefaultAsync(e => e.Key == key, ct);
         return entry is null
             ? null
-            : new IdempotencyRecord(entry.Key, entry.CommandType, entry.ResponseJson, entry.CreatedAtUtc);
+            : new IdempotencyRecord(entry.Key, entry.CommandType, entry.RequestHash, entry.ResponseJson, entry.CreatedAtUtc);
     }
 
-    public async Task SaveAsync(string key, string commandType, string responseJson, CancellationToken ct = default)
+    public async Task SaveAsync(string key, string commandType, string requestHash, string responseJson, CancellationToken ct = default)
     {
         _db.IdempotencyEntries.Add(new IdempotencyEntry
         {
             Key = key,
             CommandType = commandType,
+            RequestHash = requestHash,
             ResponseJson = responseJson,
             CreatedAtUtc = DateTime.UtcNow
         });

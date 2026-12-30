@@ -1,6 +1,7 @@
 using FluentValidation;
 using MediatR;
 using SubscriptionBilling.Application.Abstractions;
+using SubscriptionBilling.Application.Exceptions;
 using SubscriptionBilling.Domain.Abstractions;
 using SubscriptionBilling.Domain.Invoices;
 using SubscriptionBilling.Domain.SeedWork;
@@ -38,7 +39,7 @@ public sealed class PayInvoiceHandler : IRequestHandler<PayInvoiceCommand, PayIn
     {
         var id = InvoiceId.From(request.InvoiceId);
         var invoice = await _invoices.GetAsync(id, ct)
-            ?? throw new DomainException($"Invoice {request.InvoiceId} not found.");
+            ?? throw new NotFoundException("Invoice", request.InvoiceId);
 
         invoice.Pay(_clock.UtcNow);
         await _uow.SaveChangesAsync(ct);

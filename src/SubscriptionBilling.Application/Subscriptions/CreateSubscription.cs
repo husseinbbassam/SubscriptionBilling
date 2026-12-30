@@ -1,6 +1,7 @@
 using FluentValidation;
 using MediatR;
 using SubscriptionBilling.Application.Abstractions;
+using SubscriptionBilling.Application.Exceptions;
 using SubscriptionBilling.Domain.Abstractions;
 using SubscriptionBilling.Domain.Customers;
 using SubscriptionBilling.Domain.Invoices;
@@ -66,7 +67,7 @@ public sealed class CreateSubscriptionHandler
     {
         var customerId = CustomerId.From(request.CustomerId);
         var customer = await _customers.GetAsync(customerId, ct)
-            ?? throw new DomainException($"Customer {request.CustomerId} not found.");
+            ?? throw new NotFoundException("Customer", request.CustomerId);
 
         var subscription = Subscription.Create(
             customer.Id,

@@ -1,6 +1,7 @@
 using FluentValidation;
 using MediatR;
 using SubscriptionBilling.Application.Abstractions;
+using SubscriptionBilling.Application.Exceptions;
 using SubscriptionBilling.Domain.Abstractions;
 using SubscriptionBilling.Domain.SeedWork;
 using SubscriptionBilling.Domain.Subscriptions;
@@ -42,7 +43,7 @@ public sealed class CancelSubscriptionHandler
     {
         var id = SubscriptionId.From(request.SubscriptionId);
         var subscription = await _subscriptions.GetAsync(id, ct)
-            ?? throw new DomainException($"Subscription {request.SubscriptionId} not found.");
+            ?? throw new NotFoundException("Subscription", request.SubscriptionId);
 
         subscription.Cancel(_clock.UtcNow);
         await _uow.SaveChangesAsync(ct);

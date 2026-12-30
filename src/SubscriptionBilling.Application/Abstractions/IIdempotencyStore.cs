@@ -7,7 +7,7 @@ namespace SubscriptionBilling.Application.Abstractions;
 public interface IIdempotencyStore
 {
     Task<IdempotencyRecord?> GetAsync(string key, CancellationToken ct = default);
-    Task SaveAsync(string key, string commandType, string responseJson, CancellationToken ct = default);
+    Task SaveAsync(string key, string commandType, string requestHash, string responseJson, CancellationToken ct = default);
 }
 
-public sealed record IdempotencyRecord(string Key, string CommandType, string ResponseJson, DateTime CreatedAtUtc);
+public sealed record IdempotencyRecord(string Key, string CommandType, string RequestHash, string ResponseJson, DateTime CreatedAtUtc);
