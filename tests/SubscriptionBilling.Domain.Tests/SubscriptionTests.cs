@@ -169,4 +169,37 @@ public class SubscriptionTests
             clock.UtcNow);
         act.Should().Throw<DomainException>();
     }
+
+    [Fact]
+    public void GenerateNextInvoice_ActivatedOnThe31st_KeepsTheBillingDay()
+    {
+        var clock = new TestClock(new DateTime(2026, 1, 31, 12, 0, 0, DateTimeKind.Utc));
+        var subscription = NewSubscription(clock);
+        var periodEnds = new List<DateTime> { subscription.Activate(clock.UtcNow).PeriodEndUtc };
+
+        clock.Advance(TimeSpan.FromDays(119));
+        while (subscription.GenerateNextInvoice(clock.UtcNow) is { } invoice)
+        {
+            periodEnds.Add(invoice.PeriodEndUtc);
+        }
+
+        periodEnds.Select(d => (d.Month, d.Day)).Should().Equal((2, 28), (3, 31), (4, 30), (5, 31));
+    }
+
+    [Fact]
+    public void GenerateNextInvoice_YearlyFromLeapDay_ReturnsToLeapDay()
+    {
+        var leapDay = new DateTime(2024, 2, 29, 0, 0, 0, DateTimeKind.Utc);
+
+        var ends = new List<DateTime>();
+        var start = leapDay;
+        for (var i = 0; i < 4; i++)
+        {
+            start = BillingCycle.Yearly.PeriodEnd(leapDay, start);
+            ends.Add(start);
+        }
+
+        ends.Select(d => (d.Year, d.Month, d.Day)).Should().Equal(
+            (2025, 2, 28), (2026, 2, 28), (2027, 2, 28), (2028, 2, 29));
+    }
 }

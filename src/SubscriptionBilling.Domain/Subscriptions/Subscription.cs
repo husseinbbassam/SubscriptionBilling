@@ -100,7 +100,7 @@ public sealed class Subscription : AggregateRoot<SubscriptionId>
         ActivatedAtUtc = nowUtc;
         CurrentPeriodStartUtc = nowUtc;
 
-        var periodEnd = BillingCycle.Advance(nowUtc);
+        var periodEnd = BillingCycle.PeriodEnd(nowUtc, nowUtc);
         var invoice = Invoice.Issue(CustomerId, Id, Price, nowUtc, periodEnd, nowUtc);
 
         Raise(new SubscriptionActivated(Id, CustomerId, nowUtc));
@@ -124,7 +124,7 @@ public sealed class Subscription : AggregateRoot<SubscriptionId>
             return null;
         }
 
-        if (CurrentPeriodStartUtc is null)
+        if (CurrentPeriodStartUtc is null || ActivatedAtUtc is null)
         {
             throw new DomainException(
                 $"Subscription {Id} is Active but has no current period — invariant broken.");
@@ -137,7 +137,7 @@ public sealed class Subscription : AggregateRoot<SubscriptionId>
         }
 
         var periodStart = CurrentPeriodStartUtc.Value;
-        var periodEnd = BillingCycle.Advance(periodStart);
+        var periodEnd = BillingCycle.PeriodEnd(ActivatedAtUtc.Value, periodStart);
         var invoice = Invoice.Issue(CustomerId, Id, Price, periodStart, periodEnd, nowUtc);
 
         CurrentPeriodStartUtc = periodEnd;

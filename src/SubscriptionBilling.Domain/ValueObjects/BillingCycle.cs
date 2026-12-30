@@ -23,11 +23,21 @@ public sealed class BillingCycle : ValueObject
     };
 
     /// <summary>
-    /// Returns the start of the next billing period given the current one's start.
+    /// Returns the end of the billing period that starts at <paramref name="periodStartUtc"/>.
+    /// Counting from the anchor (the activation date) rather than from the previous period
+    /// keeps the billing day stable: Jan 31 bills on Feb 28 and then on Mar 31, not Mar 28.
     /// </summary>
-    public DateTime Advance(DateTime fromUtc) => this == Monthly
-        ? fromUtc.AddMonths(1)
-        : fromUtc.AddYears(1);
+    public DateTime PeriodEnd(DateTime anchorUtc, DateTime periodStartUtc)
+    {
+        var elapsedYears = periodStartUtc.Year - anchorUtc.Year;
+        if (this == Yearly)
+        {
+            return anchorUtc.AddYears(elapsedYears + 1);
+        }
+
+        var elapsedMonths = elapsedYears * 12 + periodStartUtc.Month - anchorUtc.Month;
+        return anchorUtc.AddMonths(elapsedMonths + 1);
+    }
 
     protected override IEnumerable<object?> GetEqualityComponents()
     {
