@@ -146,3 +146,7 @@ These are obvious next steps, left out to keep the sample readable:
 * `Directory.Build.props` sets `TargetFramework=net10.0`, `Nullable=enable`, `TreatWarningsAsErrors=true` across all projects.
 * Records used for DTOs and domain events; classes for aggregates and value objects (value objects use a custom base for explicit equality control).
 * Factories on aggregates (`Customer.Create`, `Subscription.Create`, `Invoice.Issue`) keep construction invariants co-located with the type.
+
+## License
+
+[MIT](LICENSE)
