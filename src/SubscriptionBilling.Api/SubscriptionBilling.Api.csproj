@@ -4,7 +4,7 @@
     <AssemblyName>SubscriptionBilling.Api</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.7.3" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="10.3.1" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\SubscriptionBilling.Application\SubscriptionBilling.Application.csproj" />
