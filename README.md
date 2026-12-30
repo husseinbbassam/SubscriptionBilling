@@ -1,16 +1,16 @@
 # Subscription Billing System
 
-A senior-level C# sample demonstrating **DDD**, **Clean Architecture**, and **CQRS** against a realistic subscription-billing domain.
+A C# sample demonstrating **DDD**, **Clean Architecture**, and **CQRS** against a realistic subscription-billing domain.
 
 ## Run it
 
-Prerequisites: **.NET 8 SDK**.
+Prerequisites: **.NET 10 SDK**.
 
 ```bash
 # From the solution root
 dotnet restore
 dotnet build
-dotnet test                                       # runs domain tests
+dotnet test                                       # runs domain and API tests
 dotnet run --project src/SubscriptionBilling.Api  # starts the API at http://localhost:5080
 ```
 
@@ -53,6 +53,7 @@ src/
   SubscriptionBilling.Api/             Minimal API, exception-to-ProblemDetails middleware, Swagger
 tests/
   SubscriptionBilling.Domain.Tests/    xUnit + FluentAssertions over pure domain logic
+  SubscriptionBilling.Api.Tests/       HTTP tests against the running API (WebApplicationFactory)
 ```
 
 ### Dependency direction (Clean Architecture)
@@ -93,7 +94,7 @@ Every command and query is a MediatR `IRequest`. Commands return a small respons
 
 ### Idempotent commands
 
-Any command implementing `IIdempotentCommand<T>` supplies an `IdempotencyKey` (delivered via the `Idempotency-Key` HTTP header). The store records the serialized response the first time; subsequent calls with the same key return the cached response without re-running the handler. This is the well-known pattern for making non-idempotent operations like "create customer" / "pay invoice" safe to retry.
+Any command implementing `IIdempotentCommand<T>` supplies an `IdempotencyKey` (delivered via the `Idempotency-Key` HTTP header). The store records the serialized response the first time; subsequent calls with the same key return the cached response without re-running the handler. Reusing a key for a different command or payload is rejected with HTTP 422. This is the well-known pattern for making non-idempotent operations like "create customer" / "pay invoice" safe to retry.
 
 ### Background billing job
 
@@ -114,6 +115,7 @@ EF Core with the InMemory provider is wired in `Infrastructure/DependencyInjecti
 | Paying an invoice marks it Paid and raises `PaymentReceived` | `Invoice.Pay` | `Pay_MarksInvoiceAsPaid`, `Pay_RaisesPaymentReceivedEvent` |
 | An invoice cannot be paid twice | `Invoice.Pay` | `Pay_Twice_Throws` |
 | Canceling stops future invoices (history stays) | `Subscription.Cancel`, `GenerateNextInvoice` | `Cancel_PreventsFutureInvoices`, `Cancel_DoesNotVoidExistingInvoices` |
+| The billing day does not drift after a short month | `BillingCycle.PeriodEnd` | `GenerateNextInvoice_ActivatedOnThe31st_KeepsTheBillingDay` |
 | Activating twice is an error | `Subscription.Activate` | `Activate_Twice_Throws` |
 | Canceling twice is an error | `Subscription.Cancel` | `Cancel_Twice_Throws` |
 
@@ -127,7 +129,7 @@ EF Core with the InMemory provider is wired in `Infrastructure/DependencyInjecti
 | POST | `/invoices/{id}/pay` | `PayInvoiceCommand` |
 | GET | `/customers/{customerId}/invoices` | `GetInvoicesQuery` |
 
-All command endpoints accept an `Idempotency-Key` header. Domain-rule violations return HTTP 409 with a ProblemDetails body; validation failures return HTTP 400.
+All command endpoints accept an `Idempotency-Key` header. Errors use ProblemDetails: 400 for validation failures, 404 for unknown resources, 409 for domain-rule violations and 422 for a reused idempotency key.
 
 ## What's intentionally omitted
 
@@ -136,11 +138,11 @@ These are obvious next steps, left out to keep the sample readable:
 * **Outbox dispatcher**: the outbox *table* and writes are in place; a dispatcher hosted service polling unprocessed rows and publishing via `IPublisher` is a small addition.
 * **Relational DB migrations**: InMemory provider doesn't need them. Swap provider and add `dotnet ef migrations`.
 * **Optimistic concurrency tokens**: add `[Timestamp]` or `IsRowVersion()` on each aggregate when moving off InMemory.
-* **API integration tests**: the `Program` class is marked `partial` ready for `WebApplicationFactory`.
+* **Atomic idempotency records**: the record is saved just after the handler commits, so a crash in between, or two simultaneous requests with one key, can still run a command twice. A relational provider would save both in one transaction.
 * **AuthN/AuthZ**: assumed handled by the hosting gateway.
 
 ## Conventions
 
-* `Directory.Build.props` sets `TargetFramework=net8.0`, `Nullable=enable`, `TreatWarningsAsErrors=true` across all projects.
+* `Directory.Build.props` sets `TargetFramework=net10.0`, `Nullable=enable`, `TreatWarningsAsErrors=true` across all projects.
 * Records used for DTOs and domain events; classes for aggregates and value objects (value objects use a custom base for explicit equality control).
 * Factories on aggregates (`Customer.Create`, `Subscription.Create`, `Invoice.Issue`) keep construction invariants co-located with the type.
